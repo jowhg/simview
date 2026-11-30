@@ -38,6 +38,9 @@ struct DeviceCommands: Commands {
   @ObservedObject var store: Store
 
   var body: some Commands {
+    CommandGroup(after: .appInfo) {
+      if Updater.shared.isAvailable { CheckForUpdatesButton(updater: Updater.shared) }
+    }
     CommandGroup(before: .toolbar) {
       Button("Full Height") { withAnimation(.easeInOut(duration: 0.25)) { store.layoutMode = .fullHeight } }
         .keyboardShortcut("1", modifiers: .command)
@@ -97,6 +100,7 @@ struct DeviceCommands: Commands {
 /// own `AppleLanguages`, which is read at launch, so a change applies once SimView relaunches.
 struct SettingsView: View {
   @EnvironmentObject private var store: Store
+  @ObservedObject private var updater = Updater.shared
   /// "" follows the system; otherwise the code of a language SimView is localised in.
   @State private var language = Self.storedLanguage
   private static let launchLanguage = storedLanguage
@@ -136,6 +140,11 @@ struct SettingsView: View {
             .font(.callout)
             .foregroundStyle(.secondary)
           Button("Relaunch Now", action: Self.relaunch)
+        }
+      }
+      if updater.isAvailable {
+        Section {
+          Toggle("Check for updates automatically", isOn: $updater.automaticallyChecksForUpdates)
         }
       }
     }

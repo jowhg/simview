@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+**App**
+
+- SimView updates itself: SimView › Check for Updates…, and once a day in the background if you allow it. Updates are
+  downloaded from the GitHub release, checked against SimView's signing key, installed and SimView relaunches.
+  Coming from 0.2.0 or earlier, update one last time by hand (`brew upgrade --cask simview` or the release zip).
+
 ## 0.2.0 — 2026-11-25
 
 **App**

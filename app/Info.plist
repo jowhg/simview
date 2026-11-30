@@ -14,4 +14,7 @@
   <key>LSMinimumSystemVersion</key><string>14.0</string>
   <key>NSHighResolutionCapable</key><true/>
   <key>NSPrincipalClass</key><string>NSApplication</string>
+  <!-- Sparkle: every update must be signed with the matching private key (Keychain account "simview", and the
+       SPARKLE_PRIVATE_KEY secret of the GitHub repository). The feed, SUFeedURL, is added by build.sh to release builds. -->
+  <key>SUPublicEDKey</key><string>5+t0ZHytbhZa//oiNuVu5V4/gxivHgPf5dHz2Ky3s2o=</string>
 </dict></plist>

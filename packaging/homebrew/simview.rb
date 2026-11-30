@@ -14,6 +14,8 @@ cask "simview" do
   depends_on formula: "mobai-app/tap/simslim"
   depends_on macos: :sonoma
 
+  auto_updates true
+
   app "SimView.app"
   binary "#{appdir}/SimView.app/Contents/Helpers/simview-mcp"
 
