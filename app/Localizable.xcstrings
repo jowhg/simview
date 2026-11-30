@@ -250,6 +250,26 @@
         }
       }
     },
+    "Check for Updates…" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rechercher les mises à jour…"
+          }
+        }
+      }
+    },
+    "Check for updates automatically" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rechercher les mises à jour automatiquement"
+          }
+        }
+      }
+    },
     "Close a device's window (or press ⇧⌘D) to bring it back here." : {
       "localizations" : {
         "fr" : {

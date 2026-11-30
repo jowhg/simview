@@ -51,6 +51,18 @@ jobs:
           (cd dist && shasum -a 256 *.zip > SHA256SUMS)
           cat dist/SHA256SUMS
 
+      # Sparkle feed for the in-app updates: the zip signed with the SPARKLE_PRIVATE_KEY secret, published as
+      # appcast.xml next to it (SUFeedURL points at the latest release's appcast.xml).
+      - name: Appcast
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          packaging/appcast.sh "dist/SimView-$VERSION.zip" > dist/appcast.xml
+          cat dist/appcast.xml
+
       - uses: actions/upload-artifact@v7
         with:
           name: SimView-${{ steps.version.outputs.version }}

@@ -45,8 +45,8 @@ brew trust jowhg/tap
 brew install --cask jowhg/tap/simview
 ```
 
-Homebrew asks you to trust a tap before installing from it: that is the `brew trust` line. This installs `SimView.app` in `/Applications` and puts `simview-mcp` on your `PATH`. Update with
-`brew upgrade --cask simview`, remove with `brew uninstall --cask simview` (add `--zap` to also remove its settings).
+Homebrew asks you to trust a tap before installing from it: that is the `brew trust` line. This installs `SimView.app` in `/Applications` and puts `simview-mcp` on your `PATH`. SimView updates
+itself (SimView › Check for Updates…), remove it with `brew uninstall --cask simview` (add `--zap` to also remove its settings).
 
 You need **Xcode 27** with the iOS simulator runtime (see [Requirements](#requirements)).
 
@@ -202,14 +202,17 @@ This produces:
 - `build/SimView.app`: the app (ad-hoc signed). Open it, or copy it to `/Applications`.
 - `build/simview-mcp`: the MCP server binary.
 
-There is no Xcode project; `build.sh` calls `clang` and `swiftc` directly. `VERSION=1.2.3 ./build.sh` stamps a
-version into the app. `simview-mcp` is also copied into the app (`SimView.app/Contents/Helpers/simview-mcp`).
+There is no Xcode project; `build.sh` calls `clang` and `swiftc` directly, and downloads
+[Sparkle](https://sparkle-project.org) (in-app updates) into `build/` the first time. `VERSION=1.2.3 ./build.sh` stamps a
+version into the app and turns on its updates; builds without a release `VERSION` never update themselves. `simview-mcp` is also copied into the app (`SimView.app/Contents/Helpers/simview-mcp`).
 
 ### Releasing
 
 1. Add the version's notes to [CHANGELOG.md](CHANGELOG.md), then tag it: `git tag v1.2.3 && git push origin v1.2.3`.
-2. The [Build](.github/workflows/build.yml) workflow builds `SimView-1.2.3.zip`, publishes the GitHub release and
-   prints the cask's new `version` and `sha256` in its summary.
+2. The [Build](.github/workflows/build.yml) workflow builds `SimView-1.2.3.zip`, signs it for Sparkle with the
+   `SPARKLE_PRIVATE_KEY` secret, publishes the GitHub release with the zip and `appcast.xml` (the feed every installed
+   SimView checks, see [packaging/appcast.sh](packaging/appcast.sh)) and prints the cask's new `version` and `sha256`
+   in its summary. Keep a backup of the private key: without it, installed copies can never be updated again.
 3. Put them in `Casks/simview.rb` in [jowhg/homebrew-tap](https://github.com/jowhg/homebrew-tap) (the
    template is [packaging/homebrew/simview.rb](packaging/homebrew/simview.rb)).
 
