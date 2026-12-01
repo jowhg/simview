@@ -21,6 +21,12 @@ static NSData *SVDevicectl(NSArray<NSString *> *arguments, NSTimeInterval timeou
   return task.terminationStatus == 0 ? data : nil;
 }
 
+/// The "result" object of a `devicectl … --json-output -` run, or nil.
+static NSDictionary *SVDevicectlResult(NSData *json) {
+  NSDictionary *result = json ? [NSJSONSerialization JSONObjectWithData:json options:0 error:nil][@"result"] : nil;
+  return [result isKindOfClass:NSDictionary.class] ? result : nil;
+}
+
 /// What is on the Mac clipboard, to tell a real change from the same content written back (DeviceHub mirrors the
 /// devices it shows, so a transfer to one of them comes back as a new Mac clipboard change).
 static NSString *SVMacFingerprint(void) {
@@ -113,9 +119,9 @@ static NSString *SVMacFingerprint(void) {
 
 /// The device pasteboard's changeCount and item count, or nil.
 - (NSDictionary *)deviceInfo:(NSString *)udid {
-  NSData *json = SVDevicectl(@[ @"device", @"pasteboard", @"info", @"--device", udid, @"--quiet", @"--json-output", @"-" ], 10);
-  NSDictionary *result = json ? [NSJSONSerialization JSONObjectWithData:json options:0 error:nil][@"result"] : nil;
-  if (![result isKindOfClass:NSDictionary.class] || !result[@"changeCount"]) return nil;
+  NSDictionary *result = SVDevicectlResult(
+      SVDevicectl(@[ @"device", @"pasteboard", @"info", @"--device", udid, @"--quiet", @"--json-output", @"-" ], 10));
+  if (!result[@"changeCount"]) return nil;
   return @{@"changeCount" : result[@"changeCount"], @"items" : @([result[@"items"] count])};
 }
 
@@ -128,12 +134,40 @@ static NSString *SVMacFingerprint(void) {
     _macCountSeen[udid] = @(count);
     return;
   }
-  NSArray *arguments = @[ @"device", @"pasteboard", @"transfer", @"to", @"--device", udid, @"--data-policy", @"all-resolved", @"--quiet" ];
-  if (!SVDevicectl(arguments, 15)) return;
+  NSArray *arguments = @[ @"device", @"pasteboard", @"transfer", @"to", @"--device", udid, @"--data-policy", @"all-resolved",
+                          @"--quiet", @"--json-output", @"-" ];
+  NSDictionary *result = SVDevicectlResult(SVDevicectl(arguments, 15));
+  if (!result) return;
+  // devicectl succeeds without transferring anything when the clipboard is marked as synced another way or
+  // not to be kept: Universal Clipboard copies from an iPhone or iPad, and what clipboard managers and text
+  // expanders paste. The device would keep its previous content, so send it ourselves.
+  if (result[@"refusalReason"] && ![self copyMacToDevice:udid]) return;
   _macCountSeen[udid] = @(count);
   _fingerprint[udid] = fingerprint;
   NSDictionary *info = [self deviceInfo:udid];
   if (info) _deviceCount[udid] = info[@"changeCount"];  // so leaving the device does not bring it straight back
+}
+
+/// Mac → device with `devicectl device pasteboard copy`, for what `transfer` refuses: the text, else the image.
+/// Returns NO if devicectl failed; YES once sent, or when there is nothing it can carry (the device is left as is).
+- (BOOL)copyMacToDevice:(NSString *)udid {
+  NSPasteboard *pasteboard = NSPasteboard.generalPasteboard;
+  NSArray *type = @[];  // no --type: UTF-8 text, written as every plain-text type
+  NSData *data = [[pasteboard stringForType:NSPasteboardTypeString] dataUsingEncoding:NSUTF8StringEncoding];
+  if (!data) {
+    data = [pasteboard dataForType:NSPasteboardTypePNG];
+    NSData *tiff = data ? nil : [pasteboard dataForType:NSPasteboardTypeTIFF];
+    if (tiff) data = [[NSBitmapImageRep imageRepWithData:tiff] representationUsingType:NSBitmapImageFileTypePNG properties:@{}];
+    type = @[ @"--type", @"public.png" ];
+  }
+  if (!data) return YES;
+  NSString *path = [NSTemporaryDirectory() stringByAppendingPathComponent:NSUUID.UUID.UUIDString];
+  if (![data writeToFile:path atomically:NO]) return NO;
+  NSArray *arguments = [@[ @"device", @"pasteboard", @"copy", @"--device", udid, @"--file", path, @"--quiet" ]
+      arrayByAddingObjectsFromArray:type];
+  BOOL copied = SVDevicectl(arguments, 15) != nil;
+  [NSFileManager.defaultManager removeItemAtPath:path error:nil];
+  return copied;
 }
 
 /// Device → Mac, if something was copied on the device since our last transfer.

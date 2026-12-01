@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+**App**
+
+- Fixed: pasting in a simulator sometimes gave the previous copy instead of the last one. `devicectl` silently refuses
+  to transfer what was copied on an iPhone or iPad (Universal Clipboard) and what clipboard managers or text
+  expanders paste (marked transient or auto-generated); SimView now sends its text or image itself.
+
 ## 0.3.0 — 2026-11-30
 
 **App**
